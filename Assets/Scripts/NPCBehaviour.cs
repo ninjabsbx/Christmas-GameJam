@@ -1,30 +1,66 @@
+using System.Collections;
+using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 public class NPCBehaviour : MonoBehaviour
 {
-    public GameObject Player;
-    public float speed;
+    public float radius;
+    [Range(0,360)]
+    public float angle;
 
-    private float distance;
+
+    public GameObject playerRef;
+
+    public LayerMask TargetMask;
+    public LayerMask Obstructionmask;
+
+    public bool canSeePlayer;
 
 
     private void Start()
     {
-        
+        playerRef = GameObject.FindGameObjectWithTag("Player");
+        StartCoroutine(FOVRoutine());
     }
-
-    private void Update()
+    private IEnumerator FOVRoutine()
     {
-        distance = Vector2.Distance(transform.position, Player.transform.position);
-        Vector2 direction = Player.transform.position;
+        float delay = 0.2f;
+        WaitForSeconds wait = new WaitForSeconds(delay);
 
-        transform.position = Vector2.MoveTowards(transform.position, Player.transform.position, speed * Time.deltaTime);
-        direction.Normalize();
-        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-        if(distance < 4)
+        while (true)
         {
-            transform.position = Vector2.MoveTowards(this.transform.position, Player.transform.position, speed * Time.deltaTime);
-            transform.rotation = Quaternion.Euler(Vector3.forward * angle);
+            yield return wait;
+            FieldOfViewCheck();
+        }
+    }
+    private void FieldOfViewCheck()
+    {
+        Collider[] rangechecks = Physics.OverlapSphere(transform.position, radius, TargetMask);
+
+        if (rangechecks.Length != 0 )
+        {
+            Transform target = rangechecks[0].transform;
+            Vector3 directiontotarget = (target.position - transform.position).normalized;
+
+            if (Vector3.Angle(transform.position,directiontotarget) < angle /2 )
+            {
+                float distancetotarget = Vector3.Distance(transform.position, target.position);
+
+                if (Physics.Raycast(transform.position, directiontotarget, Obstructionmask))
+                    canSeePlayer = true;
+                else 
+                    canSeePlayer = false;
+            }
+            else
+            {
+                canSeePlayer = false;
+            }
+        }
+        else if (canSeePlayer)
+        {
+            canSeePlayer = false;
         }
     }
 }
